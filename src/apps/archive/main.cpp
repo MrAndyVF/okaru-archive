@@ -1,6 +1,7 @@
 // OKARU: okaru-archive, el gestor de comprimidos de OKARU.
 //   okaru-archive [comprimido]         abre un comprimido (o la pantalla de inicio)
 //   okaru-archive --create archivos…   comprimidos nuevos con esos archivos
+//   okaru-archive --extract carpeta comprimido   extrae todo en carpeta (pide la contraseña si hace falta)
 #include "apps/archive/archive_window.h"
 #include "apps/common/okaru_app.h"
 #include "apps/common/portal_file_chooser.h"
@@ -16,9 +17,14 @@ int main(int argc, char* argv[]) {
 
   std::string archive;
   std::vector<std::string> create;
+  std::string extractTo;
   bool creating = false;
   for (int i = 1; i < argc; ++i) {
     const std::string_view arg = argv[i];
+    if (arg == "--extract" && i + 1 < argc) {
+      extractTo = argv[++i];
+      continue;
+    }
     if (arg == "--create") {
       creating = true;
       continue;
@@ -41,6 +47,6 @@ int main(int argc, char* argv[]) {
       .minWidth = 520.0F,
       .minHeight = 360.0F,
   });
-  okaru::archive::ArchiveWindow window(app, archive, create);
+  okaru::archive::ArchiveWindow window(app, archive, create, archive.empty() ? std::string{} : extractTo);
   return app.run();
 }

@@ -90,9 +90,18 @@ int main() {
   assert(create(secret, (root / "src").string(), {"a.txt"}, {.password = "clave"}, {}).ok());
   std::vector<Item> items;
   assert(list(secret, {}, items).status == Status::NeedPassword);
+  items.clear();
+  assert(list(secret, "mala", items).status == Status::WrongPassword);
+  items.clear();
+  assert(list(secret, "clave", items).ok());
   assert(extract(secret, "mala", {}, {}, (root / "mal").string(), {}).status == Status::WrongPassword);
   assert(extract(secret, "clave", {}, {}, (root / "bien").string(), {}).ok());
   assert(read(root / "bien/a.txt") == "hola");
+  // Destino a través de un enlace (como ~/Downloads -> /mnt/Files/Downloads).
+  fs::create_directories(root / "real");
+  fs::create_directory_symlink(root / "real", root / "enlace");
+  assert(extract(secret, "clave", {}, {}, (root / "enlace/x").string(), {}).ok());
+  assert(read(root / "real/x/a.txt") == "hola");
 
   // Comentario del zip.
   const std::string zip = (root / "t.zip").string();

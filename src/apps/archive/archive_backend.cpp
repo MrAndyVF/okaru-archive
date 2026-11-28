@@ -598,6 +598,7 @@ namespace okaru::archive {
     archive_entry* entry = nullptr;
     int status = ARCHIVE_OK;
     bool encrypted = false;
+    bool checked = password.empty();
     while ((status = archive_read_next_header(reader.handle, &entry)) == ARCHIVE_OK || status == ARCHIVE_WARN) {
       Item item;
       item.path = entryPath(entry);
@@ -614,6 +615,19 @@ namespace okaru::archive {
       item.directory = archive_entry_filetype(entry) == AE_IFDIR;
       item.encrypted = archive_entry_is_encrypted(entry) != 0;
       encrypted = encrypted || item.encrypted;
+      // La lista de un zip no va cifrada: sin leer datos, cualquier contraseña «sirve». Se prueba con el primer
+      // bloque del primer archivo cifrado.
+      // shortcut: lo que libarchive no descifra (7z/rar con solo los datos cifrados) se comprueba recién al extraer.
+      if (!checked && item.encrypted && !item.directory) {
+        checked = true;
+        const void* block = nullptr;
+        std::size_t size = 0;
+        la_int64_t offset = 0;
+        if (archive_read_data_block(reader.handle, &block, &size, &offset) < ARCHIVE_WARN
+            && wrongPassword(reader.error())) {
+          return {.status = Status::WrongPassword, .error = reader.error()};
+        }
+      }
       items.push_back(std::move(item));
       archive_read_data_skip(reader.handle);
     }
@@ -652,8 +666,10 @@ namespace okaru::archive {
     };
 
     // Se extrae a una carpeta temporal junto al destino y luego se mueve: así quitar `base` es un rename.
-    const fs::path staging = tempNear((fs::path(destination) / "x").string(), "extract");
     std::error_code ec;
+    // SECURE_SYMLINKS rechaza cualquier enlace en la ruta absoluta (p. ej. ~/Downloads -> /mnt/Files/Downloads):
+    // se resuelve antes; los enlaces que traiga el comprimido siguen rechazados.
+    const fs::path staging = tempNear((fs::weakly_canonical(destination, ec) / "x").string(), "extract");
     fs::create_directories(staging, ec);
     auto cleanup = [&] { fs::remove_all(staging, ec); };
 

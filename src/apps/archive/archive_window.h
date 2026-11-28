@@ -34,7 +34,10 @@ namespace okaru::archive {
   class ArchiveWindow {
   public:
     // `archive`: el comprimido a abrir (puede ser vacío); `create`: archivos para un comprimido nuevo (--create).
-    ArchiveWindow(apps::OkaruApp& app, const std::string& archive, const std::vector<std::string>& create);
+    ArchiveWindow(
+        apps::OkaruApp& app, const std::string& archive, const std::vector<std::string>& create,
+        const std::string& extractTo = {}
+    );
     ~ArchiveWindow();
 
     ArchiveWindow(const ArchiveWindow&) = delete;
@@ -165,6 +168,8 @@ namespace okaru::archive {
     bool m_extractSelection = false;
     std::vector<std::string> m_extractPaths;
     std::vector<std::string> m_collisions;
+    std::string m_autoExtractTo;   // --extract: carpeta donde extraer todo en cuanto se liste el comprimido
+    bool m_autoExtracting = false; // lo pidió okaru-files, que ya está mostrando esa carpeta
 
     // Crear.
     std::vector<std::string> m_createFrom;

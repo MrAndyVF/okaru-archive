@@ -27,6 +27,7 @@
 #include <set>
 #include <thread>
 #include <unistd.h>
+#include <utility>
 
 namespace fs = std::filesystem;
 
@@ -148,8 +149,11 @@ namespace okaru::archive {
 
   } // namespace
 
-  ArchiveWindow::ArchiveWindow(apps::OkaruApp& app, const std::string& archive, const std::vector<std::string>& create)
-      : m_app(app) {
+  ArchiveWindow::ArchiveWindow(
+      apps::OkaruApp& app, const std::string& archive, const std::vector<std::string>& create,
+      const std::string& extractTo
+  )
+      : m_app(app), m_autoExtractTo(extractTo) {
     m_app.setBuild([this](float width, float height, float scale) { return build(width, height, scale); });
     m_app.setKeyHandler([this](const KeyboardEvent& event) { return onKey(event); });
     m_app.setReloadCallback([this] {
@@ -280,6 +284,12 @@ namespace okaru::archive {
           m_encrypted = std::ranges::any_of(m_items, [](const Item& i) { return i.encrypted; }) || !m_password.empty();
           m_loaded = true;
           rememberPassword();
+          if (!m_autoExtractTo.empty()) { // --extract (desde okaru-files): extraer todo ahí sin más diálogos
+            m_extractTo = std::exchange(m_autoExtractTo, {});
+            m_autoExtracting = true;
+            extractDialog(false);
+            startExtract(false);
+          }
           // La carpeta actual pudo desaparecer (se borró o renombró).
           if (!m_folder.empty()
               && std::ranges::none_of(m_items, [&](const Item& i) { return i.directory && i.path == m_folder; })) {
@@ -465,7 +475,9 @@ namespace okaru::archive {
         [this, destination](const Result& result) {
           if (result.ok()) {
             setMessage(tr("apps.archive.extracted", "folder", destination));
-            launchUri(files::pathToUri(destination)); // mostrar lo extraído en okaru-files
+            if (!std::exchange(m_autoExtracting, false)) {
+              launchUri(files::pathToUri(destination)); // mostrar lo extraído en okaru-files
+            }
           }
         }
     );
@@ -570,13 +582,39 @@ namespace okaru::archive {
     const apps::DragIcon icon = files::makeDragIcon(
         images, uris.size(), colorForRole(ColorRole::Primary), colorForRole(ColorRole::OnPrimary), scale
     );
-    // Se extrae cuando el destino pide los datos (al soltar), no al empezar a arrastrar.
+    // Se extrae cuando el destino pide los datos (al soltar), no al empezar a arrastrar; con la barra de progreso
+    // de siempre, y el destino recibe las rutas al terminar.
     const std::string archive = m_path;
-    const std::string password = m_password;
     const std::string base = m_folder;
-    return m_app.startDrag(std::move(uris), serial, icon, [archive, password, paths, base, dir] {
-      (void)extract(archive, password, paths, base, dir, {});
-    });
+    const std::string label = trp("apps.archive.extracting-drag", static_cast<long>(paths.size()));
+    return m_app.startDrag(
+        std::move(uris), serial, icon,
+        [this, alive = std::weak_ptr<int>(m_alive), label, archive, paths, base, dir](std::function<void(bool)> ready) {
+          if (alive.expired() || m_busy) {
+            ready(false);
+            return;
+          }
+          // Si nunca termina (se cancela el diálogo de la contraseña y se descarta el reintento), el destino
+          // recibe «nada» en vez de esperar.
+          struct Once {
+            std::function<void(bool)> fn;
+            ~Once() {
+              if (fn) {
+                fn(false);
+              }
+            }
+          };
+          auto once = std::make_shared<Once>(); // sin temporal: su copia llamaría a ready(false) al destruirse
+          once->fn = std::move(ready);
+          run(
+              label,
+              [archive, paths, base, dir](const std::string& password, const Progress& progress) {
+                return extract(archive, password, paths, base, dir, progress);
+              },
+              [once](const Result& result) { std::exchange(once->fn, {})(result.ok()); }
+          );
+        }
+    );
   }
 
   // ── Crear ──────────────────────────────────────────────────────────────────────────────────────────
@@ -688,6 +726,9 @@ namespace okaru::archive {
       std::string text;
       if (m_busy) {
         text = m_busyLabel;
+        if (const double fraction = m_fraction.load(); fraction > 0.0) {
+          text += " · " + std::to_string(static_cast<int>(fraction * 100.0)) + " %";
+        }
       } else if (!m_message.empty()) {
         text = m_message;
       } else if (m_loaded) {
@@ -1009,8 +1050,8 @@ namespace okaru::archive {
             .fill = colorSpecFromRole(ColorRole::Primary),
             .track = colorSpecFromRole(ColorRole::OnSurface, 0.1F),
             .radius = 2.0F * scale,
-            .width = 160.0F * scale,
-            .height = 4.0F * scale,
+            .width = 240.0F * scale,
+            .height = 6.0F * scale,
             .visible = false,
         })
     );
