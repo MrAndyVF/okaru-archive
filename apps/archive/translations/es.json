@@ -31,6 +31,8 @@
       "renamed": "Renombrado",
       "folder-created": "Carpeta creada",
       "extracting": "Extrayendo {name}…",
+      "extracting-drag": "Extrayendo {count} elemento…",
+      "extracting-drag-plural": "Extrayendo {count} elementos…",
       "extracted": "Extraído en {folder}",
       "creating": "Creando {name}…",
       "created": "Se creó {name}",

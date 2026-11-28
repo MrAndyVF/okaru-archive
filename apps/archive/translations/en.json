@@ -31,6 +31,8 @@
       "renamed": "Renamed",
       "folder-created": "Folder created",
       "extracting": "Extracting {name}…",
+      "extracting-drag": "Extracting {count} item…",
+      "extracting-drag-plural": "Extracting {count} items…",
       "extracted": "Extracted to {folder}",
       "creating": "Creating {name}…",
       "created": "Created {name}",
