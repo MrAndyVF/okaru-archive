@@ -2,6 +2,36 @@
 
 Each version has an English and a Spanish section. / Cada versión tiene una sección en inglés y otra en español.
 
+## [1.0.4] - 2026-11-28
+
+### English
+
+#### Features
+- Progress with a percentage in the status bar ("Extracting… · 42 %") and a bigger progress bar.
+- `okaru-archive --extract <folder> <archive>` extracts everything into that folder, asking for the password if
+  needed (Files uses it for archives with a password).
+- Dragging files out of an archive extracts them with the progress bar, can be cancelled and asks for the password;
+  the window no longer freezes.
+
+#### Fixes
+- Extracting into a folder reached through a symbolic link (like `~/Downloads` → `/mnt/Files/Downloads`) failed
+  with "Cannot extract through symlink".
+- A zip opened with a wrong password showed its contents; now the password is checked when opening.
+
+### Español
+
+#### Novedades
+- Progreso con porcentaje en la barra de estado («Extrayendo… · 42 %») y una barra más grande.
+- `okaru-archive --extract <carpeta> <comprimido>` extrae todo en esa carpeta y pide la contraseña si hace falta
+  (Archivos lo usa con los comprimidos con contraseña).
+- Arrastrar archivos fuera de un comprimido los extrae con la barra de progreso, se puede cancelar y pide la
+  contraseña; la ventana ya no se congela.
+
+#### Correcciones
+- Extraer en una carpeta a la que se llega por un enlace simbólico (como `~/Downloads` → `/mnt/Files/Downloads`)
+  fallaba con «Cannot extract through symlink».
+- Un zip abierto con una contraseña equivocada mostraba su contenido; ahora la contraseña se comprueba al abrir.
+
 ## [1.0.3] - 2026-11-25
 
 ### English
