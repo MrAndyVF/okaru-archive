@@ -2,6 +2,26 @@
 
 Each version has an English and a Spanish section. / Cada versión tiene una sección en inglés y otra en español.
 
+## [1.0.5] - 2026-11-28
+
+### English
+
+#### Fixes
+- RAR (and 7z) archives whose file list is not encrypted but whose contents are failed with "Reading encrypted data
+  is not currently supported". Extracting and testing them now go through 7-Zip, which asks for the password.
+
+#### Changes
+- CI builds against the published okaru-core again (`.okaru-core-ref` removed).
+
+### Español
+
+#### Correcciones
+- Los RAR (y 7z) con la lista de archivos sin cifrar pero el contenido cifrado fallaban con «Reading encrypted data
+  is not currently supported». Ahora extraerlos y probarlos pasa por 7-Zip, que pide la contraseña.
+
+#### Cambios
+- El CI vuelve a compilar contra el okaru-core publicado (se quita `.okaru-core-ref`).
+
 ## [1.0.4] - 2026-11-28
 
 ### English
