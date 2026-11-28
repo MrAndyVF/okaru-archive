@@ -724,6 +724,8 @@ namespace okaru::archive {
             result = {.status = Status::Cancelled, .error = {}};
           } else if (wrongPassword(error)) {
             result = {.status = password.empty() ? Status::NeedPassword : Status::WrongPassword, .error = error};
+          } else if (needsSevenZip(error)) {
+            viaSeven = true; // rar o 7z con solo los datos cifrados: la lista se lee, el contenido no
           } else {
             result = {.status = Status::Error, .error = error};
           }
@@ -790,13 +792,20 @@ namespace okaru::archive {
           if (wrongPassword(error)) {
             return {.status = password.empty() ? Status::NeedPassword : Status::WrongPassword, .error = error};
           }
-          return {.status = Status::Error, .error = entryPath(entry) + ": " + error};
+          if (!needsSevenZip(error)) {
+            return {.status = Status::Error, .error = entryPath(entry) + ": " + error};
+          }
+          status = ARCHIVE_FATAL; // datos cifrados que libarchive no descifra: lo prueba 7-Zip
+          message = error;
+          break;
         }
       }
       if (status == ARCHIVE_EOF) {
         return {};
       }
-      message = reader.error();
+      if (message.empty()) {
+        message = reader.error();
+      }
     }
     if (needsSevenZip(message) && sevenZipAvailable()) {
       Result result = sevenZipResult(runSevenZip({"t", "-bsp1", "--", archive}, {}, password, progress, false));
