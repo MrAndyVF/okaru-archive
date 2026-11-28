@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cstdlib>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -120,6 +121,17 @@ int main() {
     assert(extract(seven, "clave", {"docs/b.txt"}, "docs", (root / "s7").string(), {}).ok());
     assert(read(root / "s7/b.txt") == "mundo");
     assert(extract(seven, "mala", {}, {}, (root / "s7mal").string(), {}).status == Status::WrongPassword);
+
+    // Solo los datos cifrados (como muchos rar): libarchive lista pero no descifra; extraer y probar van por 7-Zip.
+    const std::string datos = (root / "datos.7z").string();
+    const std::string make = "cd '" + (root / "src").string() + "' && 7z a -pclave '" + datos + "' a.txt >/dev/null";
+    assert(std::system(make.c_str()) == 0);
+    items.clear();
+    assert(list(datos, "clave", items).ok() && has(items, "a.txt"));
+    assert(extract(datos, "clave", {}, {}, (root / "d7").string(), {}).ok());
+    assert(read(root / "d7/a.txt") == "hola");
+    assert(extract(datos, {}, {}, {}, (root / "d7b").string(), {}).status == Status::NeedPassword);
+    assert(test(datos, "clave", {}).ok());
     {
       const auto r = edit(
           seven, "clave", {.remove = {"a.txt"}, .addFiles = {(root / "extra.txt").string()}, .addInto = "docs"}, {}
