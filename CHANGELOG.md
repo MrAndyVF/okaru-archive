@@ -2,6 +2,18 @@
 
 Each version has an English and a Spanish section. / Cada versión tiene una sección en inglés y otra en español.
 
+## [1.0.6] - 2026-12-05
+
+### English
+
+#### Features
+- The header has a ✕ to close the window (disabled while extracting or saving, so nothing is left half done).
+
+### Español
+
+#### Novedades
+- La cabecera tiene una ✕ para cerrar la ventana (desactivada mientras extrae o guarda, para no dejar nada a medias).
+
 ## [1.0.5] - 2026-11-28
 
 ### English
