@@ -979,6 +979,13 @@ namespace okaru::archive {
             .onClick = [this, scale] { openMainMenu(m_width, 48.0F * scale); },
         })
     );
+    header->addChild(ui::button({
+        .glyph = "x",
+        .enabled = !m_busy, // no cortar una extracción o un guardado a medias
+        .variant = ButtonVariant::Ghost,
+        .tooltip = tr("common.actions.close"),
+        .onClick = [this] { m_app.quit(); },
+    }));
     return header;
   }
 
